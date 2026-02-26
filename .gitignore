@@ -1,0 +1,5 @@
+node_modules/
+mediamoris.db
+mediamoris.db-shm
+mediamoris.db-wal
+.claude/

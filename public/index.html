@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediaMoris — Actualités mauriciennes agrégées</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">Media<span class="logo-accent">Moris</span></a>
+      <nav class="nav">
+        <a href="/" class="nav-link active">Actualités</a>
+      </nav>
+      <button class="refresh-btn" id="refreshBtn" title="Rafraîchir">
+        <svg class="refresh-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6"/><path d="M2.5 22v-6h6"/><path d="M3.5 12a9 9 0 0 1 15-6.7L21.5 8"/><path d="M20.5 12a9 9 0 0 1-15 6.7L2.5 16"/></svg>
+        Rafraîchir
+      </button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="hero-label">Agrégateur de presse</p>
+      <h1>Actualités Mauriciennes</h1>
+      <p class="hero-sub">Tous les grands titres de l'île Maurice, en un seul endroit.</p>
+    </div>
+  </section>
+
+  <main class="main">
+    <div class="main-inner">
+
+      <div class="filters-bar">
+        <div class="filters" id="filters">
+          <button class="filter-btn active" data-source="">Tout</button>
+        </div>
+        <div class="article-count" id="articleCount"></div>
+      </div>
+
+      <div class="content-layout">
+        <div class="feed" id="feed">
+          <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <span>Chargement des articles...</span>
+          </div>
+        </div>
+
+        <aside class="sidebar" id="sidebar">
+          <div class="sidebar-card">
+            <h3 class="sidebar-title">Sources</h3>
+            <ul class="source-list" id="sourceList"></ul>
+          </div>
+        </aside>
+      </div>
+
+      <div class="load-more" id="loadMore" style="display:none;">
+        <div class="loading-spinner"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span class="footer-brand">MediaMoris</span>
+      <span class="footer-sep">—</span>
+      <span>Agrégateur open-source de presse mauricienne</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
