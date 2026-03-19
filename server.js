@@ -8,6 +8,25 @@ const app = express();
 const PORT = process.env.PORT || 3010;
 const FETCH_INTERVAL = 10 * 60 * 1000; // 10 minutes
 
+// Basic authentication
+const AUTH_USER = process.env.AUTH_USER || 'admin';
+const AUTH_PASS = process.env.AUTH_PASS || 'mediamoris';
+
+app.use((req, res, next) => {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith('Basic ')) {
+    res.set('WWW-Authenticate', 'Basic realm="MediaMoris"');
+    return res.status(401).send('Authentification requise.');
+  }
+  const credentials = Buffer.from(auth.split(' ')[1], 'base64').toString();
+  const [user, pass] = credentials.split(':');
+  if (user === AUTH_USER && pass === AUTH_PASS) {
+    return next();
+  }
+  res.set('WWW-Authenticate', 'Basic realm="MediaMoris"');
+  return res.status(401).send('Identifiants incorrects.');
+});
+
 // Serve static frontend files
 app.use(express.static(path.join(__dirname, 'public')));
 
