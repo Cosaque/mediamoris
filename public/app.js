@@ -4,11 +4,14 @@
   let loading = false;
   let hasMore = true;
   let currentSource = '';
+  let currentCategory = '';
   let totalLoaded = 0;
+  let themesMap = {}; // id -> { label, color }
 
   const feedEl = document.getElementById('feed');
   const loadMoreEl = document.getElementById('loadMore');
   const filtersEl = document.getElementById('filters');
+  const themesEl = document.getElementById('themes');
   const sourceListEl = document.getElementById('sourceList');
   const refreshBtn = document.getElementById('refreshBtn');
   const loadingEl = document.getElementById('loading');
@@ -38,6 +41,21 @@
     return `${date} à ${time}`;
   }
 
+  // Build category tags HTML
+  function renderCategoryTags(categoriesStr) {
+    if (!categoriesStr) return '';
+    const cats = categoriesStr.split(',').filter(Boolean);
+    if (cats.length === 0) return '';
+
+    const tags = cats.map(catId => {
+      const theme = themesMap[catId];
+      if (!theme) return '';
+      return `<span class="article-cat-tag" style="background:${theme.color}">${theme.label}</span>`;
+    }).filter(Boolean).join('');
+
+    return tags ? `<div class="article-categories">${tags}</div>` : '';
+  }
+
   // Build article HTML
   function renderArticle(article) {
     const el = document.createElement('div');
@@ -52,6 +70,8 @@
     const authorHTML = article.author
       ? `<span class="meta-sep">&middot;</span><span class="article-author">${article.author}</span>`
       : '';
+
+    const catTagsHTML = renderCategoryTags(article.categories);
 
     el.innerHTML = `
       <div class="article-header">
@@ -69,6 +89,7 @@
         ${authorHTML}
       </div>
       ${descHTML}
+      ${catTagsHTML}
       <a href="${article.link}" target="_blank" rel="noopener noreferrer" class="article-read">
         Lire
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
@@ -79,7 +100,7 @@
     const sourceTag = el.querySelector('.article-source-tag');
     if (sourceTag) {
       sourceTag.addEventListener('click', () => {
-        setFilter(article.source_name);
+        setSourceFilter(article.source_name);
       });
     }
 
@@ -111,6 +132,7 @@
 
     const params = new URLSearchParams({ limit: PAGE_SIZE, offset });
     if (currentSource) params.set('source', currentSource);
+    if (currentCategory) params.set('category', currentCategory);
 
     try {
       const res = await fetch(`/api/articles?${params}`);
@@ -119,7 +141,7 @@
       loadingEl.style.display = 'none';
 
       if (data.articles.length === 0 && offset === 0) {
-        feedEl.innerHTML = '<div class="empty">Aucun article disponible. Cliquez sur Rafraîchir.</div>';
+        feedEl.innerHTML = '<div class="empty">Aucun article pour ce filtre.</div>';
       }
 
       for (const article of data.articles) {
@@ -139,6 +161,30 @@
 
     loadMoreEl.style.display = 'none';
     loading = false;
+  }
+
+  // Load themes
+  async function loadThemes() {
+    try {
+      const res = await fetch('/api/themes');
+      const data = await res.json();
+
+      themesMap = {};
+      themesEl.innerHTML = '';
+
+      for (const t of data.themes) {
+        themesMap[t.id] = { label: t.label, color: t.color };
+
+        const btn = document.createElement('button');
+        btn.className = 'theme-btn';
+        btn.dataset.category = t.id;
+        btn.textContent = t.label;
+        btn.style.setProperty('--theme-color', t.color);
+        themesEl.appendChild(btn);
+      }
+    } catch (err) {
+      console.error('Failed to load themes:', err);
+    }
   }
 
   // Load sources for sidebar and filter buttons
@@ -182,19 +228,36 @@
   }
 
   // Set source filter
-  function setFilter(source) {
+  function setSourceFilter(source) {
     currentSource = currentSource === source ? '' : source;
 
-    // Update filter buttons
     filtersEl.querySelectorAll('.filter-btn').forEach(btn => {
       const isActive = btn.dataset.source === currentSource;
       const isAll = btn.dataset.source === '' && currentSource === '';
       btn.classList.toggle('active', isActive || isAll);
     });
 
-    // Update sidebar
     sourceListEl.querySelectorAll('li').forEach(li => {
       li.classList.toggle('active', li.dataset.source === currentSource);
+    });
+
+    loadArticles(true);
+  }
+
+  // Set category/theme filter
+  function setCategoryFilter(category) {
+    currentCategory = currentCategory === category ? '' : category;
+
+    themesEl.querySelectorAll('.theme-btn').forEach(btn => {
+      const isActive = btn.dataset.category === currentCategory;
+      btn.classList.toggle('active', isActive);
+      if (isActive) {
+        btn.style.background = btn.style.getPropertyValue('--theme-color');
+        btn.style.borderColor = 'transparent';
+      } else {
+        btn.style.background = '#fff';
+        btn.style.borderColor = '#e0e0e0';
+      }
     });
 
     loadArticles(true);
@@ -204,14 +267,21 @@
   filtersEl.addEventListener('click', (e) => {
     const btn = e.target.closest('.filter-btn');
     if (!btn) return;
-    setFilter(btn.dataset.source);
+    setSourceFilter(btn.dataset.source);
+  });
+
+  // Event: Theme button clicks
+  themesEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.theme-btn');
+    if (!btn) return;
+    setCategoryFilter(btn.dataset.category);
   });
 
   // Event: Sidebar source clicks
   sourceListEl.addEventListener('click', (e) => {
     const li = e.target.closest('li');
     if (!li) return;
-    setFilter(li.dataset.source);
+    setSourceFilter(li.dataset.source);
   });
 
   // Event: Refresh button
@@ -237,6 +307,7 @@
   });
 
   // Initial load
+  loadThemes();
   loadArticles(true);
   loadSources();
 })();

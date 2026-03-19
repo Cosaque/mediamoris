@@ -1,5 +1,6 @@
 const RSSParser = require('rss-parser');
 const { addArticles } = require('./database');
+const { categorize } = require('./categorizer');
 
 const parser = new RSSParser({
   timeout: 15000,
@@ -41,6 +42,26 @@ const SOURCES = [
     url: 'https://ict.io/feed',
     color: '#2e7d32',
   },
+  {
+    name: 'BIZweek',
+    url: 'https://bizweek.mu/feed',
+    color: '#0d47a1',
+  },
+  {
+    name: 'INFORMUS',
+    url: 'https://informus.mu/feed',
+    color: '#e65100',
+  },
+  {
+    name: "L'Eco Austral",
+    url: 'https://www.ecoaustral.com/feed',
+    color: '#00695c',
+  },
+  {
+    name: 'Scoop MU',
+    url: 'https://scoop.mu/feed',
+    color: '#ad1457',
+  },
 ];
 
 function cleanHTML(html) {
@@ -79,8 +100,11 @@ async function fetchSource(source) {
       const pubDate = item.pubDate || item.isoDate || '';
       const pubTimestamp = pubDate ? Math.floor(new Date(pubDate).getTime() / 1000) : 0;
 
+      const title = cleanHTML(item.title || '');
+      const categories = categorize(title, description);
+
       return {
-        title: cleanHTML(item.title || ''),
+        title,
         link: item.link || '',
         description,
         author: cleanHTML(author),
@@ -88,6 +112,7 @@ async function fetchSource(source) {
         source_color: source.color,
         pub_date: pubDate,
         pub_timestamp: pubTimestamp,
+        categories: categories.join(','),
       };
     });
 
