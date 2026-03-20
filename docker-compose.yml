@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  mediamoris:
+    image: node:20-slim
+    container_name: mediamoris
+    working_dir: /app
+    restart: unless-stopped
+    ports:
+      - "3010:3010"
+    environment:
+      - NODE_ENV=production
+      - PORT=3010
+      - TZ=Indian/Mauritius
+      - AUTH_USER=admin
+      - AUTH_PASS=mediamoris
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: >
+      sh -c "apt-get update && 
+             apt-get install -y python3 make g++ && 
+             npm install && 
+             npm start"
