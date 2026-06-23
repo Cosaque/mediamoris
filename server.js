@@ -11,7 +11,7 @@ const FETCH_INTERVAL = 10 * 60 * 1000; // 10 minutes
 // Basic authentication
 const AUTH_USER = process.env.AUTH_USER || 'admin';
 const AUTH_PASS = process.env.AUTH_PASS || 'mediamoris';
-
+/*
 app.use((req, res, next) => {
   const auth = req.headers.authorization;
   if (!auth || !auth.startsWith('Basic ')) {
@@ -26,7 +26,7 @@ app.use((req, res, next) => {
   res.set('WWW-Authenticate', 'Basic realm="MediaMoris"');
   return res.status(401).send('Identifiants incorrects.');
 });
-
+*/
 // Serve static frontend files
 app.use(express.static(path.join(__dirname, 'public')));
 

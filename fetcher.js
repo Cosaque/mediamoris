@@ -1,12 +1,13 @@
 const RSSParser = require('rss-parser');
+const { execSync } = require('child_process');
 const { addArticles } = require('./database');
 const { categorize } = require('./categorizer');
 
 const parser = new RSSParser({
   timeout: 15000,
   headers: {
-    'User-Agent': 'MediaMoris/1.0 (News Aggregator)',
-    Accept: 'application/rss+xml, application/xml, text/xml',
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
   },
 });
 
@@ -14,17 +15,17 @@ const parser = new RSSParser({
 const SOURCES = [
   {
     name: "L'Express",
-    url: 'https://lexpress.mu/rss.xml',
+    url: 'https://allafrica.com/tools/headlines/rdf/mauritius/headlines.rdf',
     color: '#1a73e8',
   },
   {
     name: 'ION News',
-    url: 'https://ionnews.mu/feed',
+    url: 'https://ionnews.mu/feed/',
     color: '#f57c00',
   },
   {
     name: 'Le Mauricien',
-    url: 'https://lemauricien.com/feed',
+    url: 'https://www.lemauricien.com/feed/',
     color: '#00897b',
   },
   {
@@ -34,35 +35,58 @@ const SOURCES = [
   },
   {
     name: 'Mauritius Times',
-    url: 'https://mauritiustimes.com/feed',
+    url: 'https://www.mauritiustimes.com/mt/feed/',
     color: '#c62828',
   },
   {
     name: 'ICT.io',
-    url: 'https://ict.io/feed',
+    url: 'https://ict.io/feed/',
     color: '#2e7d32',
   },
   {
     name: 'BIZweek',
-    url: 'https://bizweek.mu/feed',
+    url: 'https://bizweek.mu/feed/',
     color: '#0d47a1',
   },
   {
     name: 'INFORMUS',
-    url: 'https://informus.mu/feed',
+    url: 'https://news.google.com/rss/search?q=site:informus.mu&hl=fr&gl=MU&ceid=MU:fr',
     color: '#e65100',
   },
   {
     name: "L'Eco Austral",
-    url: 'https://www.ecoaustral.com/feed',
+    url: 'https://ecoaustral.com/feed/',
     color: '#00695c',
   },
   {
     name: 'Scoop MU',
-    url: 'https://scoop.mu/feed',
+    url: 'https://scoop.mu/feed/',
     color: '#ad1457',
   },
 ];
+
+function fetchUrlWithPython(url) {
+  const pythonScript = `
+import urllib.request
+import sys
+try:
+    req = urllib.request.Request(
+        "${url}",
+        headers={
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8'
+        }
+    )
+    with urllib.request.urlopen(req, timeout=15) as response:
+        sys.stdout.buffer.write(response.read())
+except Exception as e:
+    print(str(e), file=sys.stderr)
+    sys.exit(1)
+`;
+  const base64Script = Buffer.from(pythonScript).toString('base64');
+  const stdout = execSync(`echo "${base64Script}" | base64 -d | python3`, { encoding: 'utf-8' });
+  return stdout;
+}
 
 function cleanHTML(html) {
   if (!html) return '';
@@ -90,8 +114,44 @@ function truncateToLines(text, maxLines = 10) {
 async function fetchSource(source) {
   try {
     console.log(`  Fetching ${source.name}...`);
-    const feed = await parser.parseURL(source.url);
-    const articles = (feed.items || []).map((item) => {
+    
+    // Only apply cache buster to Le Mauricien and Mauritius Times
+    let fetchUrl = source.url;
+    if (source.name === "Le Mauricien" || source.name === "Mauritius Times") {
+      fetchUrl = source.url.includes('?') 
+        ? `${source.url}&_t=${Date.now()}` 
+        : `${source.url}?_t=${Date.now()}`;
+    }
+      
+    let feed;
+    try {
+      feed = await parser.parseURL(fetchUrl);
+    } catch (normalErr) {
+      console.log(`    Standard fetch failed for ${source.name} (${normalErr.message}), trying python fallback...`);
+      const xmlString = fetchUrlWithPython(fetchUrl);
+      feed = await parser.parseString(xmlString);
+    }
+    
+    let items = feed.items || [];
+    
+    if (source.name === "L'Express") {
+      // Filter items from AllAfrica feed that are specifically from L'Express
+      items = items.filter(item => {
+        const desc = item.contentSnippet || item.content || item.description || '';
+        const title = item.title || '';
+        return desc.includes("[L'Express]") || title.includes("[L'Express]");
+      }).map(item => {
+        // Strip the [L'Express] tag from the description
+        let rawDescription = item.contentSnippet || item.content || item.description || '';
+        rawDescription = rawDescription.replace(/\[L'Express\]\s*/i, '');
+        return {
+          ...item,
+          description: rawDescription
+        };
+      });
+    }
+
+    const articles = items.map((item) => {
       const rawDescription =
         item.contentSnippet || item.content || item.description || '';
       const description = truncateToLines(cleanHTML(rawDescription));
@@ -100,7 +160,13 @@ async function fetchSource(source) {
       const pubDate = item.pubDate || item.isoDate || '';
       const pubTimestamp = pubDate ? Math.floor(new Date(pubDate).getTime() / 1000) : 0;
 
-      const title = cleanHTML(item.title || '');
+      let title = cleanHTML(item.title || '');
+      
+      // Clean Google News title suffix if needed
+      if (source.name === "INFORMUS") {
+        title = title.replace(/\s*-\s*informus\.mu\s*$/i, '');
+      }
+
       const categories = categorize(title, description);
 
       return {
@@ -135,7 +201,7 @@ async function fetchAll() {
   const summary = results.map((r) => r.value || r.reason);
   const ok = summary.filter((s) => s && s.success).length;
   console.log(
-    `[${new Date().toLocaleTimeString()}] Done: ${ok}/${SOURCES.length} sources OK\n`
+    `[${new Date().toLocaleTimeString( { hour12: false })}] Done: ${ok}/${SOURCES.length} sources OK\n`
   );
   return summary;
 }

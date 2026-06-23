@@ -60,39 +60,24 @@ Aucun contenu n'est hébergé — MediaMoris redirige toujours vers la source or
 
 ## Sources (médias mauriciens)
 
-Liste des médias cibles et de leurs flux RSS connus ou à identifier :
+Liste des médias cibles configurés et validés dans l'application :
 
-### Sources principales (boutons filtre rapide)
+### Configuration des Flux RSS et Méthodes de Contournement (WAF/CDN)
 
-| Média | Site | Flux RSS (à confirmer) |
-|-------|------|----------------------|
-| L'Express | lexpress.mu | `https://lexpress.mu/feed` |
-| Defimedia | defimedia.info | `https://defimedia.info/feed` |
-| Le Mauricien | lemauricien.com | à identifier |
-| ION News | ionnews.mu | `https://ionnews.mu/feed` |
+Afin de contourner les blocages stricts de type Cloudflare, StackPath WAF ou la mise en cache CDN agressive, plusieurs stratégies de récupération ont été mises en œuvre :
 
-### Sources secondaires (sidebar complète)
-
-| Média | Site | Flux RSS (à confirmer) |
-|-------|------|----------------------|
-| 5Plus | 5plus.mu | à identifier |
-| Advance.mu | advance.mu | à identifier |
-| Channel News | — | à identifier |
-| DefiSports | defimedia.info (rubrique sports) | à identifier |
-| Discovery.mu | discovery.mu | à identifier |
-| Competition Commission News | — | à identifier |
-| Mauritius Research Council News | — | à identifier |
-| Government of Mauritius News (GIS) | gis.govmu.org | `https://gis.govmu.org/SitePages/Index.aspx` (à identifier si RSS dispo) |
-| National Computer Board News | — | à identifier |
-| ICT.io | ict.io | à identifier |
-| Inside News | insidernews.mu | à identifier |
-| Koze.mu | koze.mu | à identifier |
-| La Case Magazine | — | à identifier |
-| Le Matinal | lematinal.media | à identifier |
-| MBC (radio/TV) | mbcradio.tv | `https://www.mbcradio.tv/rss-feed` |
-| Mauritius Times | mauritiustimes.com | à identifier |
-
-> **Note :** Les URLs de flux devront être vérifiées et complétées lors de la phase de développement. Certains médias n'exposent peut-être pas de flux RSS — dans ce cas, un scraping léger de leur page d'accueil pourra être envisagé.
+| Média | Site | Flux RSS Configuré | Statut / Technique de contournement |
+| :--- | :--- | :--- | :--- |
+| **L'Express** | [lexpress.mu](https://lexpress.mu) | `https://allafrica.com/tools/headlines/rdf/mauritius/headlines.rdf` | **Fonctionnel** : Récupéré via AllAfrica et filtré localement pour n'inclure que les articles taggués `[L'Express]`. |
+| **Le Mauricien** | [lemauricien.com](https://lemauricien.com) | `https://www.lemauricien.com/feed/` | **Fonctionnel** : Utilisation d'un paramètre dynamique de cache-busting (`?_t=timestamp`) pour contourner le cache CDN. |
+| **ION News** | [ionnews.mu](https://ionnews.mu) | `https://ionnews.mu/feed/` | **Fonctionnel** : Contournement du blocage Cloudflare (JA3 TLS fingerprint) via un fallback d'appel en Python `urllib` (plus permissif que Node). |
+| **MBC** | [mbcradio.tv](https://mbcradio.tv) | `https://www.mbcradio.tv/rss.xml` | **Fonctionnel** : Récupération directe sans blocage. |
+| **Mauritius Times** | [mauritiustimes.com](https://mauritiustimes.com) | `https://www.mauritiustimes.com/mt/feed/` | **Fonctionnel** : Utilisation d'un paramètre dynamique de cache-busting (`?_t=timestamp`). |
+| **ICT.io** | [ict.io](https://ict.io) | `https://ict.io/feed/` | **Fonctionnel** : Récupération directe sans blocage. |
+| **BIZweek** | [bizweek.mu](https://bizweek.mu) | `https://bizweek.mu/feed/` | **Fonctionnel** : Contournement du blocage Cloudflare (JA3 TLS fingerprint) via le fallback d'appel Python `urllib`. |
+| **INFORMUS** | [informus.mu](https://informus.mu) | `https://news.google.com/rss/search?q=site:informus.mu&hl=fr&gl=MU&ceid=MU:fr` | **Fonctionnel** : Contournement du blocage WAF (401) via une recherche Google News RSS et nettoyage des titres. |
+| **L'Eco Austral** | [ecoaustral.com](https://ecoaustral.com) | `https://ecoaustral.com/feed/` | **Fonctionnel** : Contournement du blocage Cloudflare (JA3 TLS fingerprint) via le fallback d'appel Python `urllib`. |
+| **Scoop MU** | [scoop.mu](https://scoop.mu) | `https://scoop.mu/feed/` | **Fonctionnel** : Récupération directe sans blocage. |
 
 ---
 

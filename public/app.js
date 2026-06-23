@@ -31,13 +31,23 @@
     const d = new Date(dateStr);
     return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
   }
-
+/*
   // Format absolute date
   function formatDate(dateStr) {
     if (!dateStr) return '';
     const d = new Date(dateStr);
     const date = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
     const time = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return `${date} à ${time}`;
+  }
+*/
+  // Format absolute date (Version 24H)
+  function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    const date = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    // Ajout de hour12: false pour forcer le format 24h
+    const time = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false });
     return `${date} à ${time}`;
   }
 
